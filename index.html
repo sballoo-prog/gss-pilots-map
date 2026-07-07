@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GS&S Pilot Deployments - FY23-FY27</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .container {
+            display: flex;
+            height: calc(100vh - 100px);
+        }
+
+        #map {
+            flex: 1;
+            height: 100%;
+        }
+
+        .sidebar {
+            width: 380px;
+            background: white;
+            padding: 25px;
+            overflow-y: auto;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.05);
+        }
+
+        .stats {
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-card h3 {
+            font-size: 32px;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-card p {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .legend {
+            margin-bottom: 30px;
+        }
+
+        .legend h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        .legend-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            margin-right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            flex-shrink: 0;
+        }
+
+        .legend-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .legend-count {
+            font-weight: 600;
+            color: #667eea;
+            margin-left: 5px;
+            white-space: nowrap;
+        }
+
+        .location-list {
+            margin-top: 25px;
+        }
+
+        .location-list h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .location-item {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid #667eea;
+        }
+
+        .location-item:hover {
+            background: #e9ecef;
+            transform: translateX(3px);
+        }
+
+        .location-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .location-pilots {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .leaflet-popup-content {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-width: 280px;
+        }
+
+        .popup-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .popup-pilot {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border-left: 3px solid;
+        }
+
+        .popup-pilot-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .popup-pilot-icon {
+            margin-right: 6px;
+            font-size: 16px;
+        }
+
+        .popup-pilot-status {
+            font-size: 11px;
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            display: inline-block;
+            margin-left: 8px;
+        }
+
+        .popup-pilot-status.discontinued {
+            background: #95A5A6;
+        }
+
+        .popup-pilot-details {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .popup-pilot-date {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 320px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: 350px;
+            }
+            #map {
+                height: calc(100vh - 450px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🌍 GS&S Pilot Deployments - FY23-FY27 - Global Map</h1>
+        <p>Owner: Shanel Balloo, Senior Manager, Physical Security | Last Updated: July 7, 2026</p>
+    </div>
+
+    <div class="container">
+        <div id="map"></div>
+
+        <div class="sidebar">
+            <div class="stats">
+                <div class="stat-card">
+                    <h3>12</h3>
+                    <p>Global Locations</p>
+                </div>
+                <div class="stat-card">
+                    <h3>24</h3>
+                    <p>Total Pilot Deployments</p>
+                </div>
+                <div class="stat-card">
+                    <h3>9</h3>
+                    <p>Pilot Technologies</p>
+                </div>
+            </div>
+
+            <div class="legend">
+                <h2>Pilot Types</h2>
+                <div class="legend-item">
+                    <div class="legend-icon" style="background-color: #4A90E2;">🤖</div>
+                    <div class="legend-text">
+                        Cobalt Robotics
+                        <span class="legend-count">(7)</span>
+                    </div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-icon" style="background-color: #9B59B6;">👤</div>
+                    <div class="legend-text">
+                        Facial Authentication
+                        <span class="legend-count">(5)</span>
+                    </div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-icon" style="background-color: #50C878;">🥽</div>
+                    <div class="legend-text">
+                        Immersive Training
+                        <span class="legend-count">(2)</span>
+                    </div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-icon" style="background-color: #E67E22;">🪪</div>
+                    <div class="legend-text">
+                        Self-Serve Kiosks
+                        <span class="legend-count">(1)</span>
+                    </div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-icon" style="background-color: #1ABC9C;">☁️</div>
+                    <div class="legend-text">
+                        Cloud Access Control
+                        <span class="legend-count">(2)</span>
+                    </div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-icon" style="background-color: #95A5A6;">📱</div>
+                    <div class="legend-text">
+                        Mobile Badging
+                        <span class="legend-count">(3)</span>
+                    </div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-icon" style="background-color: #E74C3C;">⚠️</div>
+                    <div class="legend-text">
+                        Gunshot Detection
+                        <span class="legend-count">(1)</span>
+                    </div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-icon" style="background-color: #3498DB;">👥</div>
+                    <div class="legend-text">
+                        People Counting
+                        <span class="legend-count">(1)</span>
+                    </div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-icon" style="background-color: #F39C12;">📹</div>
+                    <div class="legend-text">
+                        Video AI
+                        <span class="legend-count">(1)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="location-list">
+                <h2>All Locations (12)</h2>
+                <div id="location-list-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize map
+        const map = L.map('map', {
+            center: [20, 0],
+            zoom: 2,
+            minZoom: 2,
+            maxZoom: 18
+        });
+
+        // Add tile layer
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Pilot data
+        const pilots = {
+            "Cobalt Robotics": { color: "#4A90E2", icon: "🤖" },
+            "Facial Authentication": { color: "#9B59B6", icon: "👤" },
+            "Immersive Training": { color: "#50C878", icon: "🥽" },
+            "Self-Serve Badging Kiosks": { color: "#E67E22", icon: "🪪" },
+            "Mobile Badging": { color: "#95A5A6", icon: "📱" },
+            "Gunshot Detection": { color: "#E74C3C", icon: "⚠️" },
+            "People Counting": { color: "#3498DB", icon: "👥" },
+            "Cloud-Based Access Control": { color: "#1ABC9C", icon: "☁️" },
+            "Video AI": { color: "#F39C12", icon: "📹" }
+        };
+
+        const locations = [
+            {
+                city: "Seattle", country: "USA", lat: 47.6062, lng: -122.3321,
+                pilots: [
+                    { type: "Cobalt Robotics", status: "Active/Expanded", date: "April 2023", details: "Robot 1 & 2 deployed" }
+                ]
+            },
+            {
+                city: "Indianapolis", country: "USA", lat: 39.7684, lng: -86.1581,
+                pilots: [
+                    { type: "Cobalt Robotics", status: "Active/Expanded", date: "April 2023", details: "Security patrol robot" }
+                ]
+            },
+            {
+                city: "Melbourne", country: "Australia", lat: -37.8136, lng: 144.9631,
+                pilots: [
+                    { type: "Cobalt Robotics", status: "Active/Expanded", date: "May 2023", details: "Security patrol robot" }
+                ]
+            },
+            {
+                city: "Palo Alto", country: "USA", lat: 37.4419, lng: -122.1430,
+                pilots: [
+                    { type: "Cobalt Robotics", status: "Active/Expanded", date: "June 2023", details: "Security patrol robot" },
+                    { type: "Immersive Training", status: "Active", date: "May 2026", details: "VR training - CAREforce Fair" },
+                    { type: "Mobile Badging", status: "Discontinued", date: "April 2023", details: "SafeTrust deployment - now turned off" }
+                ]
+            },
+            {
+                city: "London", country: "UK", lat: 51.5074, lng: -0.1278,
+                pilots: [
+                    { type: "Cobalt Robotics", status: "Active/Expanded", date: "July 2023", details: "Security patrol robot" }
+                ]
+            },
+            {
+                city: "San Francisco", country: "USA", lat: 37.7749, lng: -122.4194,
+                pilots: [
+                    { type: "Cobalt Robotics", status: "Active/Expanded", date: "Sept 2023", details: "HQ - CMI & Agentforce Voice" },
+                    { type: "Immersive Training", status: "Active", date: "May 27, 2026", details: "VR training - CAREforce Fair" },
+                    { type: "Facial Authentication", status: "Planned", date: "TBD", details: "SF GSOC - Under evaluation" },
+                    { type: "Mobile Badging", status: "Discontinued", date: "April 2023", details: "SafeTrust - now turned off" },
+                    { type: "Gunshot Detection", status: "Active", date: "Jan 2024", details: "AmberBox after Event Security" }
+                ]
+            },
+            {
+                city: "Hyderabad", country: "India", lat: 17.3850, lng: 78.4867,
+                pilots: [
+                    { type: "Facial Authentication", status: "Active/Expanding", date: "Jan 2026", details: "Phase 1 complete (99.2% adoption), Phase 2 in progress" },
+                    { type: "Video AI", status: "Active", date: "April 2025", details: "Ambient.ai deployment" }
+                ]
+            },
+            {
+                city: "Dublin", country: "Ireland", lat: 53.3498, lng: -6.2603,
+                pilots: [
+                    { type: "Facial Authentication", status: "Planned", date: "TBD", details: "Under evaluation" },
+                    { type: "Self-Serve Badging Kiosks", status: "Active", date: "April 24, 2026", details: "Lab testing. Live pilot Q3 FY27" }
+                ]
+            },
+            {
+                city: "Sydney", country: "Australia", lat: -33.8688, lng: 151.2093,
+                pilots: [
+                    { type: "Facial Authentication", status: "Planned", date: "TBD", details: "Under evaluation" },
+                    { type: "People Counting", status: "Active", date: "June 2024", details: "Testing people counting technology" }
+                ]
+            },
+            {
+                city: "Chicago", country: "USA", lat: 41.8781, lng: -87.6298,
+                pilots: [
+                    { type: "Mobile Badging", status: "Discontinued", date: "May 2024", details: "SwiftConnect - not in use" }
+                ]
+            },
+            {
+                city: "Mumbai", country: "India", lat: 19.0760, lng: 72.8777,
+                pilots: [
+                    { type: "Cloud-Based Access Control", status: "Active", date: "Sept 2025", details: "Lenel Elements deployment" }
+                ]
+            },
+            {
+                city: "Santiago", country: "Chile", lat: -33.4489, lng: -70.6693,
+                pilots: [
+                    { type: "Cloud-Based Access Control", status: "Active", date: "June 2025", details: "Lenel Elements deployment" }
+                ]
+            }
+        ];
+
+        // Store markers for zoom functionality
+        const markers = [];
+
+        // Add markers to map
+        locations.forEach(location => {
+            // Create custom icon based on primary pilot
+            const primaryPilot = location.pilots[0].type;
+            const pilotColor = pilots[primaryPilot].color;
+            const pilotIcon = pilots[primaryPilot].icon;
+
+            // If multiple pilots, add indicator
+            const multiPilot = location.pilots.length > 1 ? '<div style="position:absolute;top:-2px;right:-2px;background:white;border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;box-shadow:0 1px 3px rgba(0,0,0,0.3);">' + location.pilots.length + '</div>' : '';
+
+            // Create custom div icon
+            const customIcon = L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="
+                    background-color: ${pilotColor};
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 50%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 20px;
+                    box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+                    border: 3px solid white;
+                    cursor: pointer;
+                    position: relative;
+                ">${pilotIcon}${multiPilot}</div>`,
+                iconSize: [40, 40],
+                iconAnchor: [20, 20]
+            });
+
+            // Create popup content
+            let popupContent = `<div class="popup-title">${location.city}, ${location.country}</div>`;
+
+            location.pilots.forEach(pilot => {
+                const color = pilots[pilot.type].color;
+                const icon = pilots[pilot.type].icon;
+                const statusClass = pilot.status === "Discontinued" ? "discontinued" : "";
+                popupContent += `
+                    <div class="popup-pilot" style="border-left-color: ${color};">
+                        <div class="popup-pilot-name">
+                            <span class="popup-pilot-icon">${icon}</span>
+                            ${pilot.type}
+                            <span class="popup-pilot-status ${statusClass}">${pilot.status}</span>
+                        </div>
+                        <div class="popup-pilot-details">${pilot.details}</div>
+                        <div class="popup-pilot-date">📅 ${pilot.date}</div>
+                    </div>
+                `;
+            });
+
+            // Add marker
+            const marker = L.marker([location.lat, location.lng], { icon: customIcon })
+                .bindPopup(popupContent, { maxWidth: 320 })
+                .addTo(map);
+
+            markers.push({ marker, location });
+        });
+
+        // Populate location list
+        const listContainer = document.getElementById('location-list-container');
+        locations.forEach((location, index) => {
+            const div = document.createElement('div');
+            div.className = 'location-item';
+            div.innerHTML = `
+                <div class="location-name">${location.city}, ${location.country}</div>
+                <div class="location-pilots">${location.pilots.length} pilot${location.pilots.length > 1 ? 's' : ''}: ${location.pilots.map(p => pilots[p.type].icon).join(' ')}</div>
+            `;
+            div.onclick = () => {
+                markers[index].marker.openPopup();
+                map.setView([location.lat, location.lng], 6);
+            };
+            listContainer.appendChild(div);
+        });
+    </script>
+</body>
+</html>
